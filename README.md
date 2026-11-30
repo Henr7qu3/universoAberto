@@ -1,6 +1,6 @@
 # Universo Aberto
 
-Blog colaborativo de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
+Blog de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
 
 O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, informar um telefone, criar rascunhos privados e publicar com um tema. Informar o número libera o editor na hora. O fluxo dispensa SMS e código de confirmação.
 
