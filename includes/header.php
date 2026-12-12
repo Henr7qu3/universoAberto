@@ -23,6 +23,13 @@ $logado = isset($usuarioAtual);
                 <span class="logo-marca" aria-hidden="true">U</span>
                 <span>Universo Aberto</span>
             </a>
+            <?php if ($paginaAtual !== 'buscar.php'): ?>
+                <form class="busca-topo" method="get" action="buscar.php" role="search">
+                    <label class="visualmente-oculto" for="busca-topo">Pesquisar publicações</label>
+                    <input id="busca-topo" name="q" type="search" maxlength="100" placeholder="Pesquisar publicações">
+                    <button class="btn btn-secundario" type="submit">Buscar</button>
+                </form>
+            <?php endif; ?>
             <div class="menu">
                 <a href="index.php" <?= $paginaAtual === 'index.php' ? 'aria-current="page"' : '' ?>>Início</a>
                 <?php if ($logado): ?>

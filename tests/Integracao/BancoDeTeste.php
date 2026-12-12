@@ -87,12 +87,17 @@ abstract class BancoDeTeste extends TestCase
     }
 
     /** Cria uma postagem já publicada (ou um rascunho) direto no banco. */
-    protected function criarPostagem(?int $autorId = null, string $status = 'publicada'): int
-    {
+    protected function criarPostagem(
+        ?int $autorId = null,
+        string $status = 'publicada',
+        string $titulo = 'Título original',
+        string $conteudo = 'Conteúdo original',
+        ?int $temaId = null,
+    ): int {
         $stmt = self::$pdo->prepare("INSERT INTO postagens (autor_id, titulo, conteudo, tema_id, status, publicada_em)
-            VALUES (?, 'Título original', 'Conteúdo original', ?, ?, CASE WHEN ? = 'publicada' THEN now() END)
+            VALUES (?, ?, ?, ?, ?, CASE WHEN ? = 'publicada' THEN now() END)
             RETURNING id");
-        $stmt->execute([$autorId ?? $this->usuarioId, $this->temaId(), $status, $status]);
+        $stmt->execute([$autorId ?? $this->usuarioId, $titulo, $conteudo, $temaId ?? $this->temaId(), $status, $status]);
         return (int) $stmt->fetchColumn();
     }
 

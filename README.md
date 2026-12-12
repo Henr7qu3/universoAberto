@@ -2,7 +2,7 @@
 
 Blog de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
 
-O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema. O ciclo 2 está em andamento: o autor já pode editar e excluir as próprias publicações (RF05 e RF06), e quem tem conta pode comentar e gerenciar os próprios comentários (RF07 e RF21).
+O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema. O ciclo 2 está em andamento: o autor já pode editar e excluir as próprias publicações (RF05 e RF06), quem tem conta pode comentar e gerenciar os próprios comentários (RF07 e RF21), e qualquer visitante pode pesquisar publicações e filtrá-las por tema (RF10 e RF11).
 
 A confirmação do telefone (RF12) segue as regras do documento de software: o código tem 6 dígitos, vale por 10 minutos e aceita até 5 tentativas. Um reenvio invalida o código anterior e a troca de número desfaz a confirmação. A entrega do código passa pela interface `EnviadorMensagem`. Como o projeto não usa um provedor de SMS, o adaptador `EnviadorSimulado` exibe o código na própria tela, em um quadro identificado como **Simulação de SMS**. Para usar um provedor real, basta implementar a mesma interface e trocar o retorno de `enviadorMensagens()` em `includes/mensagens.php`.
 
@@ -20,6 +20,7 @@ Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` 
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/004_edicao_exclusao.sql
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/005_comentarios.sql
+   psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/006_pesquisa.sql
    ```
 
 2. Se quiser começar com quatro artigos fictícios, carregue os dados de demonstração.
@@ -54,6 +55,8 @@ Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` 
 5. Como visitante, abra uma postagem: os comentários aparecem abaixo do texto, com um convite para entrar na conta. Já com a conta aberta, tente enviar um comentário vazio (é recusado) e depois um válido.
 6. No seu comentário, use **Editar** e **Excluir**. A exclusão pede confirmação, e **Cancelar** mantém o comentário. Com outra conta, os links não aparecem e `editar-comentario.php?id=` responde *Comentário não encontrado*.
 7. Exclua uma postagem que tenha comentários: eles deixam de ser exibidos junto com ela.
+8. Use a busca no topo da página. Com os artigos de exemplo, pesquise `caderno` e depois `ATENCAO`: a busca ignora maiúsculas e acentos. Uma palavra sem correspondência mostra *Nenhuma postagem encontrada*.
+9. Na página de pesquisa, escolha um tema na lista ao lado da busca ou em um dos atalhos de tema. Combine `caderno` com **Estudos** (encontra) e com **Cultura** (não encontra). O tema de uma postagem também leva às outras publicações do mesmo tema.
 
 ## Testes automatizados
 
@@ -64,7 +67,7 @@ composer install
 vendor/bin/phpunit --testsuite unidade
 ```
 
-Os testes de integração precisam de um banco separado, com os scripts `001`, `003`, `004` e `005` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
+Os testes de integração precisam de um banco separado, com os scripts `001` e `003` a `006` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
 
 ```powershell
 createdb -h localhost -U postgres universo_aberto_teste
@@ -72,6 +75,7 @@ psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f dat
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/004_edicao_exclusao.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/005_comentarios.sql
+psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/006_pesquisa.sql
 $env:PGDATABASE_TESTE = 'universo_aberto_teste'
 vendor/bin/phpunit
 ```
@@ -81,11 +85,12 @@ vendor/bin/phpunit
 - `tests/Integracao/VerificacaoTelefoneTest.php` cobre o T02: código certo, errado e expirado, sexta tentativa, reenvio, troca de número e armazenamento do código apenas como hash.
 - `tests/Integracao/EdicaoExclusaoTest.php` cobre o T03: listagem só com publicações, edição pelo autor, bloqueio de terceiros, edição desatualizada, falha de gravação que preserva a versão pública e exclusão.
 - `tests/Integracao/ComentariosTest.php` cobre a parte de comentários do T04: comentário vazio recusado, vínculo com autor e postagem, edição e exclusão só pelo autor e comentários ocultos quando a postagem é excluída.
+- `tests/Integracao/PesquisaTest.php` cobre a parte de pesquisa do T05: busca no título e no conteúdo, sem diferenciar maiúsculas e acentos, todas as palavras obrigatórias, rascunhos e excluídas fora dos resultados, filtro por tema combinado com a palavra e curingas tratados como texto.
 
 ## Organização do projeto
 
-- As páginas PHP na raiz atendem as rotas de início, leitura, cadastro, login, perfil, telefone, editor de rascunhos, edição (`editar.php`) e exclusão (`excluir.php`) de publicações e edição (`editar-comentario.php`) e exclusão (`excluir-comentario.php`) de comentários. Os comentários são enviados pela própria página da postagem.
-- `includes/` reúne cabeçalho, rodapé, card de postagem, conexão com o PostgreSQL e as regras de autenticação, publicação, comentários e verificação de telefone. `includes/mensagens.php` contém o adaptador de envio do código.
+- As páginas PHP na raiz atendem as rotas de início, leitura, cadastro, login, perfil, telefone, editor de rascunhos, edição (`editar.php`) e exclusão (`excluir.php`) de publicações e edição (`editar-comentario.php`) e exclusão (`excluir-comentario.php`) de comentários. Os comentários são enviados pela própria página da postagem. `buscar.php` faz a pesquisa e o filtro por tema.
+- `includes/` reúne cabeçalho, rodapé, card de postagem, conexão com o PostgreSQL e as regras de autenticação, publicação, comentários, pesquisa e verificação de telefone. `includes/mensagens.php` contém o adaptador de envio do código.
 - `database/` guarda os scripts SQL versionados do esquema e os dados de demonstração.
 - `css/style.css` concentra os estilos. As classes `.navbar`, `.logo`, `.menu`, `.container`, `.linha` e `.rodape` seguem a organização da referência de frontend.
 - `js/editor.js` envia alterações pendentes ao servidor a cada 10 segundos. O botão **Salvar rascunho** também funciona com JavaScript desativado.

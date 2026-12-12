@@ -713,6 +713,87 @@ ul.erro {
     white-space: nowrap;
 }
 
+/* Pesquisa e filtro por tema (RF10 e RF11) */
+.busca-topo {
+    display: flex;
+    flex: 1;
+    max-width: 380px;
+    gap: 0.45rem;
+}
+
+.busca-topo input,
+.form-pesquisa input,
+.form-pesquisa select {
+    width: 100%;
+    min-height: 40px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #D4DAE3;
+    border-radius: 8px;
+    background: var(--fundo);
+    color: var(--texto);
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.busca-topo .btn {
+    min-height: 40px;
+    padding-block: 0.45rem;
+}
+
+a.tema {
+    text-decoration: none;
+}
+
+a.tema:hover,
+a.tema[aria-current="true"] {
+    background: var(--azul-escuro);
+    color: var(--fundo);
+}
+
+.pesquisa h1 {
+    font-size: clamp(1.8rem, 4vw, 2.55rem);
+}
+
+.form-pesquisa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
+    align-items: end;
+    gap: 0.75rem;
+    margin-top: 1.4rem;
+}
+
+.form-pesquisa label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.form-pesquisa .btn {
+    min-height: 40px;
+}
+
+.temas-rapidos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.resultado-resumo {
+    margin-block: 1.6rem 1.2rem;
+    color: var(--texto-secundario);
+}
+
+.resultado-resumo h2 {
+    color: var(--texto);
+    font-size: 1.3rem;
+}
+
+.resultado-resumo h2 + p {
+    margin-top: 0.4rem;
+}
+
 /* Tablets e celulares */
 @media (max-width: 850px) {
     .lista-cards {
@@ -740,6 +821,16 @@ ul.erro {
 
     .menu {
         gap: 0.6rem 0.85rem;
+    }
+
+    .busca-topo {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .form-pesquisa {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .menu .btn {

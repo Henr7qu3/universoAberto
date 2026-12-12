@@ -50,7 +50,7 @@ require 'includes/header.php';
         <p class="sucesso" role="status">Alterações publicadas.</p>
     <?php endif; ?>
     <header class="artigo-cabecalho">
-        <p><span class="tema"><?= escapar($postagem['tema']) ?></span></p>
+        <p><a class="tema" href="buscar.php?tema=<?= escapar(urlencode($postagem['tema_slug'])) ?>"><?= escapar($postagem['tema']) ?></a></p>
         <h1><?= escapar($postagem['titulo']) ?></h1>
         <p class="metadados">
             <span>Por <?= escapar($postagem['autor']) ?></span>

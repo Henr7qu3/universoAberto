@@ -52,6 +52,20 @@ final class ValidacoesTest extends TestCase
         $this->assertNotNull(validarComentario(str_repeat('é', LIMITE_COMENTARIO + 1)));
     }
 
+    public function testTermosDaBuscaSemRepeticaoNemEspacosExtras(): void
+    {
+        $this->assertSame([], termosDaBusca("   \t "));
+        $this->assertSame(['caderno', 'Cidade'], termosDaBusca('  caderno   Cidade CADERNO '));
+        $this->assertCount(MAXIMO_TERMOS, termosDaBusca('a b c d e f g h i j k'));
+    }
+
+    public function testEscaparLikeNeutralizaCuringas(): void
+    {
+        $this->assertSame('100\\%', escaparLike('100%'));
+        $this->assertSame('a\\_b', escaparLike('a_b'));
+        $this->assertSame('c:\\\\x', escaparLike('c:\\x'));
+    }
+
     public function testIdPositivo(): void
     {
         $this->assertSame(7, idPositivo('7'));

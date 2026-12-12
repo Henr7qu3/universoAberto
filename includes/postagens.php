@@ -11,7 +11,7 @@ function idPositivo($valor): ?int
 
 function consultarPublicacoes(PDO $pdo, ?int $id = null): array
 {
-    $sql = "SELECT p.id, p.autor_id, p.titulo, p.conteudo, p.publicada_em, t.nome AS tema, u.apelido AS autor
+    $sql = "SELECT p.id, p.autor_id, p.titulo, p.conteudo, p.publicada_em, t.nome AS tema, t.slug AS tema_slug, u.apelido AS autor
             FROM postagens p JOIN usuarios u ON u.id = p.autor_id
             JOIN temas t ON t.id = p.tema_id
             WHERE p.status = 'publicada'";
