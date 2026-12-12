@@ -22,9 +22,9 @@ if (!$usuarioAtual) {
     }
     redirecionar('login.php?escrever=1');
 }
-if (!temTelefone($usuarioAtual)) {
+if (!telefoneVerificado($usuarioAtual)) {
     if ($ajax) {
-        responderEditor(403, ['erros' => ['Informe seu telefone antes de salvar ou publicar.']]);
+        responderEditor(403, ['erros' => ['Confirme seu telefone antes de salvar ou publicar.']]);
     }
     redirecionar('telefone.php' . ($id === null ? '' : '?id=' . $id));
 }

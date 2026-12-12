@@ -1,8 +1,10 @@
 # Universo Aberto
 
-Blog colaborativo de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
+Blog de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
 
-O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, informar um telefone, criar rascunhos privados e publicar com um tema. Informar o número libera o editor na hora. O fluxo dispensa SMS e código de confirmação.
+O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema.
+
+A confirmação do telefone (RF12) segue as regras do documento de software: o código tem 6 dígitos, vale por 10 minutos e aceita até 5 tentativas. Um reenvio invalida o código anterior e a troca de número desfaz a confirmação. A entrega do código passa pela interface `EnviadorMensagem`. Como o projeto não usa um provedor de SMS, o adaptador `EnviadorSimulado` exibe o código na própria tela, em um quadro identificado como **Simulação de SMS**. Para usar um provedor real, basta implementar a mesma interface e trocar o retorno de `enviadorMensagens()` em `includes/mensagens.php`.
 
 ## Como executar
 
@@ -10,11 +12,12 @@ Você precisa de PHP CLI 8.2 ou superior com as extensões `pdo_pgsql` e `mbstri
 
 Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` da instalação ao terminal. Por exemplo, para a instalação padrão do PostgreSQL 19 no Windows, execute `$env:Path += ';C:\Program Files\PostgreSQL\19\bin'`.
 
-1. Crie o banco local e aplique o esquema. Se o banco `universo_aberto` já existir, comece no segundo comando. O script inclui os temas iniciais.
+1. Crie o banco local e aplique os scripts do esquema, em ordem. Se o banco `universo_aberto` já existir, pule o `createdb`. Os scripts podem ser reaplicados sem perder dados; um banco criado antes da verificação de telefone só precisa do `003`.
 
    ```powershell
    createdb -h localhost -U postgres universo_aberto
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/001_ciclo_1.sql
+   psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
    ```
 
 2. Se quiser começar com quatro artigos fictícios, carregue os dados de demonstração.
@@ -36,13 +39,38 @@ Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` 
 
 1. Abra a página inicial como visitante e leia um dos artigos de exemplo, se os tiver carregado.
 2. Crie uma conta e entre com e-mail e senha. Selecione **Escrever** e informe um telefone fictício da sua escolha.
-3. Digite um título ou parte do texto. Aguarde **Rascunho salvo.** e reabra o rascunho em **Meu perfil**.
-4. Preencha título e conteúdo, selecione um tema e publique. Em uma janela anônima, abra a página inicial e confira a postagem com o apelido do autor, o tema e a data.
+3. Copie o código mostrado no quadro **Simulação de SMS** e confirme. Para ver as regras em ação, digite um código errado, use **Reenviar código** ou espere 10 minutos.
+4. Digite um título ou parte do texto. Aguarde **Rascunho salvo.** e reabra o rascunho em **Meu perfil**, onde também aparece a situação do telefone.
+5. Preencha título e conteúdo, selecione um tema e publique. Em uma janela anônima, abra a página inicial e confira a postagem com o apelido do autor, o tema e a data.
+
+## Testes automatizados
+
+Os testes usam PHPUnit, instalado pelo [Composer](https://getcomposer.org).
+
+```powershell
+composer install
+vendor/bin/phpunit --testsuite unidade
+```
+
+Os testes de integração precisam de um banco separado, com os scripts `001` e `003` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
+
+```powershell
+createdb -h localhost -U postgres universo_aberto_teste
+psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/001_ciclo_1.sql
+psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
+$env:PGDATABASE_TESTE = 'universo_aberto_teste'
+vendor/bin/phpunit
+```
+
+- `tests/Unidade` cobre a validação de postagens, de telefone e de identificadores, o formato do código e o escape de HTML.
+- `tests/Integracao/AutenticacaoTest.php` cobre o T01: login, bloqueio por 10 minutos após 5 senhas erradas, conta bloqueada e e-mail duplicado.
+- `tests/Integracao/VerificacaoTelefoneTest.php` cobre o T02: código certo, errado e expirado, sexta tentativa, reenvio, troca de número e armazenamento do código apenas como hash.
 
 ## Organização do projeto
 
 - As páginas PHP na raiz atendem as rotas de início, leitura, cadastro, login, perfil, telefone e editor.
-- `includes/` reúne cabeçalho, rodapé, card de postagem, conexão com o PostgreSQL e funções de autenticação e publicação.
+- `includes/` reúne cabeçalho, rodapé, card de postagem, conexão com o PostgreSQL e as regras de autenticação, publicação e verificação de telefone. `includes/mensagens.php` contém o adaptador de envio do código.
+- `database/` guarda os scripts SQL versionados do esquema e os dados de demonstração.
 - `css/style.css` concentra os estilos. As classes `.navbar`, `.logo`, `.menu`, `.container`, `.linha` e `.rodape` seguem a organização da referência de frontend.
 - `js/editor.js` envia alterações pendentes ao servidor a cada 10 segundos. O botão **Salvar rascunho** também funciona com JavaScript desativado.
-
+- `tests/` contém os testes PHPUnit, configurados em `phpunit.xml`.

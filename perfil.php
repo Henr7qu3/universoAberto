@@ -1,6 +1,7 @@
 <?php
 require 'includes/conexao.php';
 require 'includes/auth.php';
+require 'includes/telefone.php';
 
 $usuarioAtual = exigirUsuario($pdo);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -44,6 +45,30 @@ require 'includes/header.php';
             <button type="submit" class="btn btn-secundario">Sair</button>
         </form>
     </header>
+
+    <?php if (isset($_GET['telefone'])): ?>
+        <p class="sucesso" role="status">Telefone confirmado.</p>
+    <?php endif; ?>
+
+    <section class="lista-perfil" aria-labelledby="titulo-telefone">
+        <div class="topo-pagina">
+            <div>
+                <h2 id="titulo-telefone">Telefone</h2>
+                <?php if (telefoneVerificado($usuarioAtual)): ?>
+                    <p class="muted">Confirmado: <?= escapar(mascararTelefone($usuarioAtual['telefone'])) ?></p>
+                <?php elseif (trim($usuarioAtual['telefone'] ?? '') !== ''): ?>
+                    <p class="muted">Aguardando confirmação: <?= escapar(mascararTelefone($usuarioAtual['telefone'])) ?></p>
+                <?php else: ?>
+                    <p class="muted">Nenhum telefone confirmado. Ele é necessário para escrever.</p>
+                <?php endif; ?>
+            </div>
+            <?php if (telefoneVerificado($usuarioAtual)): ?>
+                <a class="btn btn-secundario" href="telefone.php?origem=perfil&amp;trocar=1">Trocar telefone</a>
+            <?php else: ?>
+                <a class="btn btn-secundario" href="telefone.php?origem=perfil">Confirmar telefone</a>
+            <?php endif; ?>
+        </div>
+    </section>
 
     <section class="lista-perfil" aria-labelledby="titulo-rascunhos">
         <div class="topo-pagina">

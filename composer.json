@@ -1,0 +1,16 @@
+{
+    "name": "henr7qu3/universo-aberto",
+    "description": "Blog Universo Aberto - ECOT11A",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo_pgsql": "*",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}

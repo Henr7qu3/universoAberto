@@ -38,9 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirecionar('login.php?cadastro=1' . ($irAoEditor ? '&escrever=1' : ''));
         }
 
-        $stmt = $pdo->prepare('SELECT 1 FROM usuarios WHERE lower(email) = ?');
-        $stmt->execute([$email]);
-        $erros[] = $stmt->fetchColumn() ? 'Esse e-mail já está cadastrado.' : 'Esse apelido já está em uso.';
+        // A única restrição de unicidade do cadastro é o e-mail (RNF07).
+        $erros[] = 'Esse e-mail já está cadastrado.';
     }
 }
 

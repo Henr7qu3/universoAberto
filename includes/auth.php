@@ -38,7 +38,8 @@ function usuarioAtual(PDO $pdo): ?array
         return null;
     }
 
-    $stmt = $pdo->prepare("SELECT id, nome, apelido, email, telefone
+    $stmt = $pdo->prepare("SELECT id, nome, apelido, email, telefone,
+                                 CASE WHEN telefone_verificado THEN 1 ELSE 0 END AS telefone_verificado
                           FROM usuarios WHERE id = ? AND situacao = 'ativa'");
     $stmt->execute([$_SESSION['usuario_id']]);
     $usuario = $stmt->fetch();
@@ -60,9 +61,9 @@ function exigirUsuario(PDO $pdo, bool $voltarAoEditor = false): array
     return $usuario;
 }
 
-function temTelefone(array $usuario): bool
+function telefoneVerificado(array $usuario): bool
 {
-    return trim($usuario['telefone'] ?? '') !== '';
+    return (int) ($usuario['telefone_verificado'] ?? 0) === 1 && trim($usuario['telefone'] ?? '') !== '';
 }
 
 function autenticar(PDO $pdo, string $email, string $senha): ?int

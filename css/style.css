@@ -123,6 +123,41 @@ img {
 
 .menu,
 .rodape-conteudo,
+.formulario-secundario {
+    margin-top: 0.6rem;
+}
+
+.painel .formulario.formulario-secundario {
+    margin-top: 0.6rem;
+}
+
+/* Mensagem do adaptador de teste do RF12 */
+.simulacao {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px dashed #B7791F;
+    border-radius: 8px;
+    background: #FFFAEB;
+    color: #5C3B06;
+    font-size: 0.875rem;
+}
+
+.simulacao p + p {
+    margin-top: 0.35rem;
+}
+
+.simulacao-rotulo {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.simulacao-codigo {
+    font: 700 1.6rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    letter-spacing: 0.2em;
+}
+
 .form-acoes {
     display: flex;
     align-items: center;
