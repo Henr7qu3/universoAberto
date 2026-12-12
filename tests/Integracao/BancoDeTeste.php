@@ -59,7 +59,13 @@ abstract class BancoDeTeste extends TestCase
             return;
         }
 
-        foreach ([$this->usuarioId, ...$this->outrosUsuarios] as $id) {
+        $ids = [$this->usuarioId, ...$this->outrosUsuarios];
+        // Comentários primeiro: podem ligar contas diferentes do mesmo teste.
+        $lista = implode(',', array_map('intval', $ids));
+        self::$pdo->exec("DELETE FROM comentarios WHERE autor_id IN ($lista)
+            OR postagem_id IN (SELECT id FROM postagens WHERE autor_id IN ($lista))");
+
+        foreach ($ids as $id) {
             self::$pdo->prepare('DELETE FROM codigos_telefone WHERE usuario_id = ?')->execute([$id]);
             self::$pdo->prepare('DELETE FROM postagens WHERE autor_id = ?')->execute([$id]);
             self::$pdo->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$id]);

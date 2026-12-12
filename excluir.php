@@ -26,7 +26,7 @@ require 'includes/header.php';
 
 <section class="linha painel confirmacao" aria-labelledby="titulo-confirmacao">
     <h1 id="titulo-confirmacao">Excluir postagem?</h1>
-    <p>A postagem <strong><?= escapar($postagem['titulo']) ?></strong> deixará de aparecer no blog. Você não poderá recuperá-la pelo site.</p>
+    <p>A postagem <strong><?= escapar($postagem['titulo']) ?></strong> deixará de aparecer no blog, junto com os comentários. Você não poderá recuperá-la pelo site.</p>
 
     <form method="post" class="form-acoes">
         <input type="hidden" name="csrf" value="<?= escapar(tokenCsrf()) ?>">

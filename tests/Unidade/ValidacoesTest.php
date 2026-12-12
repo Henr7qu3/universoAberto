@@ -39,6 +39,19 @@ final class ValidacoesTest extends TestCase
         $this->assertCount(1, $erros);
     }
 
+    public function testComentarioVazioOuSoComEspacosERecusado(): void
+    {
+        $this->assertNotNull(validarComentario(''));
+        $this->assertNotNull(validarComentario(normalizarComentario("  \r\n\t ")));
+        $this->assertNull(validarComentario('Ótimo texto!'));
+    }
+
+    public function testComentarioAcimaDoLimiteERecusado(): void
+    {
+        $this->assertNull(validarComentario(str_repeat('é', LIMITE_COMENTARIO)));
+        $this->assertNotNull(validarComentario(str_repeat('é', LIMITE_COMENTARIO + 1)));
+    }
+
     public function testIdPositivo(): void
     {
         $this->assertSame(7, idPositivo('7'));
