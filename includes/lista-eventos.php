@@ -16,8 +16,13 @@ if (!isset($eventos)) {
                     <?= escapar(mb_strtolower(ACOES_ADMINISTRATIVAS[$evento['acao']] ?? $evento['acao'])) ?>
                     <?php if ($evento['alvo_tipo'] === 'usuario'): ?>
                         <a href="admin-conta.php?id=<?= (int) $evento['alvo_id'] ?>"><?= escapar($evento['alvo_nome'] ?? '#' . $evento['alvo_id']) ?></a>
+                    <?php elseif ($evento['alvo_tipo'] === 'comentario'): ?>
+                        “<?= escapar(resumoPostagem($evento['alvo_nome'] ?? '', 60)) ?>”
                     <?php else: ?>
-                        <?= escapar($evento['alvo_nome'] ?? '#' . $evento['alvo_id']) ?>
+                        “<?= escapar($evento['alvo_nome'] ?? '#' . $evento['alvo_id']) ?>”
+                    <?php endif; ?>
+                    <?php if ($evento['alvo_autor']): ?>
+                        de <?= escapar($evento['alvo_autor']) ?>
                     <?php endif; ?>
                 </p>
                 <p class="muted">Motivo: <?= escapar($evento['motivo']) ?></p>

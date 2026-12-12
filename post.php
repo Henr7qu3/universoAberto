@@ -36,9 +36,11 @@ $avisosComentario = [
     'publicado' => 'Comentário publicado.',
     'editado' => 'Comentário atualizado.',
     'excluido' => 'Comentário excluído.',
+    'removido' => 'Comentário removido pela moderação.',
 ];
 $avisoComentario = $avisosComentario[texto($_GET['comentario'] ?? '')] ?? null;
 $ehAutor = $usuarioAtual && (int) $usuarioAtual['id'] === (int) $postagem['autor_id'];
+$moderador = ehAdministrador($usuarioAtual);
 $titulo = $postagem['titulo'];
 $paragrafos = preg_split('/\R\h*\R(?:\h*\R)*/u', trim($postagem['conteudo']));
 require 'includes/header.php';
@@ -61,6 +63,10 @@ require 'includes/header.php';
             <div class="acoes-autor">
                 <a class="btn btn-secundario" href="editar.php?id=<?= (int) $postagem['id'] ?>">Editar</a>
                 <a class="btn btn-secundario btn-perigo-contorno" href="excluir.php?id=<?= (int) $postagem['id'] ?>">Excluir</a>
+            </div>
+        <?php elseif ($moderador): ?>
+            <div class="acoes-autor">
+                <a class="btn btn-secundario btn-perigo-contorno" href="moderar-postagem.php?id=<?= (int) $postagem['id'] ?>">Remover (moderação)</a>
             </div>
         <?php endif; ?>
     </header>
@@ -98,6 +104,10 @@ require 'includes/header.php';
                         <p class="acoes-lista">
                             <a href="editar-comentario.php?id=<?= (int) $comentario['id'] ?>">Editar<span class="visualmente-oculto"> comentário</span></a>
                             <a class="link-perigo" href="excluir-comentario.php?id=<?= (int) $comentario['id'] ?>">Excluir<span class="visualmente-oculto"> comentário</span></a>
+                        </p>
+                    <?php elseif ($moderador): ?>
+                        <p class="acoes-lista">
+                            <a class="link-perigo" href="moderar-comentario.php?id=<?= (int) $comentario['id'] ?>">Remover<span class="visualmente-oculto"> comentário de <?= escapar($comentario['autor']) ?></span> (moderação)</a>
                         </p>
                     <?php endif; ?>
                 </li>

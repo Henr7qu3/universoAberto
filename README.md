@@ -2,7 +2,7 @@
 
 Blog de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
 
-O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema. O ciclo 2 está em andamento: o autor já pode editar e excluir as próprias publicações (RF05 e RF06), quem tem conta pode comentar e gerenciar os próprios comentários (RF07 e RF21), qualquer visitante pode pesquisar publicações e filtrá-las por tema (RF10 e RF11), e o administrador consulta, bloqueia e desbloqueia contas, com cada ação registrada (RF17 e RF20).
+O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema. O ciclo 2 está concluído: o autor já pode editar e excluir as próprias publicações (RF05 e RF06), quem tem conta pode comentar e gerenciar os próprios comentários (RF07 e RF21), qualquer visitante pode pesquisar publicações e filtrá-las por tema (RF10 e RF11), e o administrador consulta, bloqueia e desbloqueia contas e remove postagens e comentários de qualquer autor, com cada ação registrada (RF17, RF18 e RF20).
 
 A confirmação do telefone (RF12) segue as regras do documento de software: o código tem 6 dígitos, vale por 10 minutos e aceita até 5 tentativas. Um reenvio invalida o código anterior e a troca de número desfaz a confirmação. A entrega do código passa pela interface `EnviadorMensagem`. Como o projeto não usa um provedor de SMS, o adaptador `EnviadorSimulado` exibe o código na própria tela, em um quadro identificado como **Simulação de SMS**. Para usar um provedor real, basta implementar a mesma interface e trocar o retorno de `enviadorMensagens()` em `includes/mensagens.php`.
 
@@ -22,6 +22,7 @@ Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` 
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/005_comentarios.sql
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/006_pesquisa.sql
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/007_administracao.sql
+   psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/008_moderacao.sql
    ```
 
 2. Se quiser começar com quatro artigos fictícios, carregue os dados de demonstração.
@@ -73,6 +74,9 @@ O comando só funciona pelo terminal; aberto pelo navegador, responde *não enco
 11. Abra uma conta comum e bloqueie-a sem motivo (é recusado) e depois com motivo. Se essa conta estiver aberta em outra janela, ela perde o acesso na próxima página e não consegue entrar de novo.
 12. Desbloqueie a conta e confira as duas ações em **Ações recentes** e no histórico da conta, com administrador, motivo e data.
 13. Com uma conta comum, abra `admin.php` direto pelo endereço: a resposta é *Acesso negado*.
+14. Com a conta administradora, abra uma postagem de outra pessoa. Abaixo do título aparece **Remover (moderação)**, e cada comentário de outra pessoa tem um link **Remover (moderação)**. O administrador não tem como editar o texto de terceiros.
+15. Remova um comentário: a remoção pede motivo e confirmação, e **Cancelar** não muda nada. Depois remova a postagem: ela some da página inicial e da pesquisa, junto com os comentários.
+16. Confira em **Ações recentes** as remoções, com administrador, conteúdo removido, autor, motivo e data.
 
 ## Testes automatizados
 
@@ -83,7 +87,7 @@ composer install
 vendor/bin/phpunit --testsuite unidade
 ```
 
-Os testes de integração precisam de um banco separado, com os scripts `001` e `003` a `007` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
+Os testes de integração precisam de um banco separado, com os scripts `001` e `003` a `008` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
 
 ```powershell
 createdb -h localhost -U postgres universo_aberto_teste
@@ -93,6 +97,7 @@ psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f dat
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/005_comentarios.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/006_pesquisa.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/007_administracao.sql
+psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/008_moderacao.sql
 $env:PGDATABASE_TESTE = 'universo_aberto_teste'
 vendor/bin/phpunit
 ```
@@ -104,11 +109,12 @@ vendor/bin/phpunit
 - `tests/Integracao/ComentariosTest.php` cobre a parte de comentários do T04: comentário vazio recusado, vínculo com autor e postagem, edição e exclusão só pelo autor e comentários ocultos quando a postagem é excluída.
 - `tests/Integracao/PesquisaTest.php` cobre a parte de pesquisa do T05: busca no título e no conteúdo, sem diferenciar maiúsculas e acentos, todas as palavras obrigatórias, rascunhos e excluídas fora dos resultados, filtro por tema combinado com a palavra e curingas tratados como texto.
 - `tests/Integracao/AdministracaoTest.php` cobre a parte de contas do T06: acesso restrito ao papel de administrador, bloqueio com motivo e evento registrado, perda de sessão e de login, desbloqueio, motivo obrigatório, conta comum sem poderes, autobloqueio recusado e administrador bloqueado sem poderes.
+- `tests/Integracao/ModeracaoTest.php` cobre a parte de moderação do T06: remoção de postagem e de comentário de terceiros, comentários ocultos com a postagem, evento com autor, administrador, data e motivo, motivo obrigatório, conta comum e administrador bloqueado sem poderes, e administrador sem edição de textos de terceiros.
 
 ## Organização do projeto
 
-- As páginas PHP na raiz atendem as rotas de início, leitura, cadastro, login, perfil, telefone, editor de rascunhos, edição (`editar.php`) e exclusão (`excluir.php`) de publicações e edição (`editar-comentario.php`) e exclusão (`excluir-comentario.php`) de comentários. Os comentários são enviados pela própria página da postagem. `buscar.php` faz a pesquisa e o filtro por tema. `admin.php` e `admin-conta.php` formam o painel administrativo.
-- `includes/` reúne cabeçalho, rodapé, card de postagem, conexão com o PostgreSQL e as regras de autenticação, publicação, comentários, pesquisa e verificação de telefone. `includes/mensagens.php` contém o adaptador de envio do código, e `includes/administracao.php`, as regras de bloqueio e o registro de eventos.
+- As páginas PHP na raiz atendem as rotas de início, leitura, cadastro, login, perfil, telefone, editor de rascunhos, edição (`editar.php`) e exclusão (`excluir.php`) de publicações e edição (`editar-comentario.php`) e exclusão (`excluir-comentario.php`) de comentários. Os comentários são enviados pela própria página da postagem. `buscar.php` faz a pesquisa e o filtro por tema. `admin.php` e `admin-conta.php` formam o painel administrativo, e `moderar-postagem.php` e `moderar-comentario.php` fazem a remoção pela moderação.
+- `includes/` reúne cabeçalho, rodapé, card de postagem, conexão com o PostgreSQL e as regras de autenticação, publicação, comentários, pesquisa e verificação de telefone. `includes/mensagens.php` contém o adaptador de envio do código, e `includes/administracao.php`, as regras de bloqueio, de moderação e o registro de eventos.
 - `ferramentas/` guarda comandos de terminal, como o que dá o papel de administrador.
 - `database/` guarda os scripts SQL versionados do esquema e os dados de demonstração.
 - `css/style.css` concentra os estilos. As classes `.navbar`, `.logo`, `.menu`, `.container`, `.linha` e `.rodape` seguem a organização da referência de frontend.

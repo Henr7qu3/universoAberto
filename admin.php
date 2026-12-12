@@ -20,6 +20,9 @@ require 'includes/header.php';
 <section class="linha admin" aria-labelledby="titulo-admin">
     <h1 id="titulo-admin">Administração</h1>
     <p class="muted">Consulte as contas do blog e acompanhe as ações administrativas.</p>
+    <?php if (isset($_GET['removida'])): ?>
+        <p class="sucesso" role="status">Postagem removida. A ação aparece em Ações recentes.</p>
+    <?php endif; ?>
 
     <section class="lista-perfil" aria-labelledby="titulo-contas">
         <h2 id="titulo-contas">Contas</h2>

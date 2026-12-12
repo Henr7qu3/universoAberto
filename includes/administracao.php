@@ -115,6 +115,74 @@ function alterarSituacaoConta(PDO $pdo, int $administradorId, int $alvoId, bool 
     }
 }
 
+/** Confere, dentro da transação, se quem age ainda é administrador ativo (RF20). */
+function administradorAtivo(PDO $pdo, int $id): bool
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM usuarios WHERE id = ? AND papel = 'admin' AND situacao = 'ativa' FOR SHARE");
+    $stmt->execute([$id]);
+    return (bool) $stmt->fetchColumn();
+}
+
+/**
+ * RF18: remove da consulta pública uma postagem publicada ou um comentário disponível,
+ * de qualquer autor, e registra o evento na mesma transação. Devolve null ou o motivo da recusa.
+ */
+function moderarConteudo(PDO $pdo, int $administradorId, string $tipo, int $alvoId, string $motivo): ?string
+{
+    $erro = validarMotivo($motivo);
+    if ($erro !== null) {
+        return $erro;
+    }
+
+    [$sql, $acao, $naoEncontrado] = match ($tipo) {
+        'postagem' => [
+            "UPDATE postagens SET status = 'removida', excluida_em = now(), atualizada_em = now()
+             WHERE id = ? AND status = 'publicada'",
+            'remover_postagem',
+            'A postagem não está mais publicada.',
+        ],
+        'comentario' => [
+            "UPDATE comentarios SET status = 'removido', excluido_em = now()
+             WHERE id = ? AND status = 'disponivel'",
+            'remover_comentario',
+            'O comentário não está mais disponível.',
+        ],
+    };
+
+    $pdo->beginTransaction();
+    try {
+        if (!administradorAtivo($pdo, $administradorId)) {
+            $pdo->rollBack();
+            return 'Seu acesso administrativo não está ativo.';
+        }
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$alvoId]);
+        if ($stmt->rowCount() !== 1) {
+            $pdo->rollBack();
+            return $naoEncontrado;
+        }
+
+        registrarEvento($pdo, $administradorId, $acao, $tipo, $alvoId, $motivo);
+        $pdo->commit();
+        return null;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function consultarComentarioParaModeracao(PDO $pdo, int $id): ?array
+{
+    $stmt = $pdo->prepare("SELECT c.id, c.postagem_id, c.conteudo, c.criado_em, u.apelido AS autor, p.titulo AS postagem
+                          FROM comentarios c
+                          JOIN usuarios u ON u.id = c.autor_id
+                          JOIN postagens p ON p.id = c.postagem_id
+                          WHERE c.id = ? AND c.status = 'disponivel' AND p.status = 'publicada'");
+    $stmt->execute([$id]);
+    return $stmt->fetch() ?: null;
+}
+
 /** RNF14: eventos mais recentes, de todo o blog ou de um alvo específico. */
 function listarEventos(PDO $pdo, ?string $alvoTipo = null, ?int $alvoId = null, int $limite = 30): array
 {
@@ -124,8 +192,12 @@ function listarEventos(PDO $pdo, ?string $alvoTipo = null, ?int $alvoId = null, 
                                   CASE e.alvo_tipo
                                       WHEN 'usuario' THEN (SELECT apelido FROM usuarios WHERE id = e.alvo_id)
                                       WHEN 'postagem' THEN (SELECT titulo FROM postagens WHERE id = e.alvo_id)
-                                      ELSE NULL
-                                  END AS alvo_nome
+                                      WHEN 'comentario' THEN (SELECT left(conteudo, 80) FROM comentarios WHERE id = e.alvo_id)
+                                  END AS alvo_nome,
+                                  CASE e.alvo_tipo
+                                      WHEN 'postagem' THEN (SELECT u.apelido FROM postagens p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = e.alvo_id)
+                                      WHEN 'comentario' THEN (SELECT u.apelido FROM comentarios c JOIN usuarios u ON u.id = c.autor_id WHERE c.id = e.alvo_id)
+                                  END AS alvo_autor
                           FROM eventos_administrativos e
                           JOIN usuarios a ON a.id = e.administrador_id
                           $filtro

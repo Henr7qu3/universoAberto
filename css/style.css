@@ -887,6 +887,7 @@ a.tema[aria-current="true"] {
     margin-top: 1rem;
 }
 
+.confirmacao .formulario textarea,
 .lista-perfil .formulario textarea {
     min-height: 6rem;
 }
