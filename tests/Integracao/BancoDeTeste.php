@@ -64,6 +64,8 @@ abstract class BancoDeTeste extends TestCase
         $lista = implode(',', array_map('intval', $ids));
         self::$pdo->exec("DELETE FROM comentarios WHERE autor_id IN ($lista)
             OR postagem_id IN (SELECT id FROM postagens WHERE autor_id IN ($lista))");
+        self::$pdo->exec("DELETE FROM eventos_administrativos WHERE administrador_id IN ($lista)
+            OR (alvo_tipo = 'usuario' AND alvo_id IN ($lista))");
 
         foreach ($ids as $id) {
             self::$pdo->prepare('DELETE FROM codigos_telefone WHERE usuario_id = ?')->execute([$id]);
@@ -73,11 +75,11 @@ abstract class BancoDeTeste extends TestCase
         $this->outrosUsuarios = [];
     }
 
-    protected function criarUsuario(): int
+    protected function criarUsuario(string $papel = 'usuario'): int
     {
-        $stmt = self::$pdo->prepare("INSERT INTO usuarios (nome, apelido, email, senha_hash)
-            VALUES ('Outro', 'outro', ?, 'h') RETURNING id");
-        $stmt->execute(['outro-' . bin2hex(random_bytes(6)) . '@example.test']);
+        $stmt = self::$pdo->prepare("INSERT INTO usuarios (nome, apelido, email, senha_hash, papel)
+            VALUES ('Outro', 'outro', ?, 'h', ?) RETURNING id");
+        $stmt->execute(['outro-' . bin2hex(random_bytes(6)) . '@example.test', $papel]);
         return $this->outrosUsuarios[] = (int) $stmt->fetchColumn();
     }
 

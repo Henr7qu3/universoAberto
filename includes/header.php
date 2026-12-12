@@ -33,6 +33,9 @@ $logado = isset($usuarioAtual);
             <div class="menu">
                 <a href="index.php" <?= $paginaAtual === 'index.php' ? 'aria-current="page"' : '' ?>>Início</a>
                 <?php if ($logado): ?>
+                    <?php if (($usuarioAtual['papel'] ?? '') === 'admin'): ?>
+                        <a href="admin.php" <?= str_starts_with($paginaAtual, 'admin') ? 'aria-current="page"' : '' ?>>Administração</a>
+                    <?php endif; ?>
                     <a href="perfil.php" <?= $paginaAtual === 'perfil.php' ? 'aria-current="page"' : '' ?>>Meu perfil</a>
                     <a class="btn" href="editor.php">Escrever</a>
                 <?php else: ?>

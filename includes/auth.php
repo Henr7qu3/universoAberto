@@ -38,16 +38,37 @@ function usuarioAtual(PDO $pdo): ?array
         return null;
     }
 
-    $stmt = $pdo->prepare("SELECT id, nome, apelido, email, telefone,
-                                 CASE WHEN telefone_verificado THEN 1 ELSE 0 END AS telefone_verificado
-                          FROM usuarios WHERE id = ? AND situacao = 'ativa'");
-    $stmt->execute([$_SESSION['usuario_id']]);
-    $usuario = $stmt->fetch();
+    // A situação é conferida a cada requisição: uma conta bloqueada perde a sessão na hora (RF17).
+    $usuario = consultarUsuarioAtivo($pdo, (int) $_SESSION['usuario_id']);
     if (!$usuario) {
         unset($_SESSION['usuario_id']);
         return null;
     }
 
+    return $usuario;
+}
+
+function consultarUsuarioAtivo(PDO $pdo, int $id): ?array
+{
+    $stmt = $pdo->prepare("SELECT id, nome, apelido, email, telefone, papel,
+                                 CASE WHEN telefone_verificado THEN 1 ELSE 0 END AS telefone_verificado
+                          FROM usuarios WHERE id = ? AND situacao = 'ativa'");
+    $stmt->execute([$id]);
+    return $stmt->fetch() ?: null;
+}
+
+function ehAdministrador(?array $usuario): bool
+{
+    return ($usuario['papel'] ?? null) === 'admin';
+}
+
+/** RF20: o papel é conferido no servidor, mesmo quando a rota é aberta direto, sem passar pelo menu. */
+function exigirAdministrador(PDO $pdo): array
+{
+    $usuario = exigirUsuario($pdo);
+    if (!ehAdministrador($usuario)) {
+        paginaErro(403, 'Acesso negado', 'Esta área é restrita à administração do blog.');
+    }
     return $usuario;
 }
 

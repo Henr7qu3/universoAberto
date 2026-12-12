@@ -794,6 +794,103 @@ a.tema[aria-current="true"] {
     margin-top: 0.4rem;
 }
 
+/* Administração (RF17, RF20 e RNF14) */
+.admin {
+    max-width: 900px;
+}
+
+.admin h1 {
+    font-size: clamp(1.8rem, 4vw, 2.55rem);
+}
+
+.admin > .muted,
+.admin > .sucesso {
+    margin-top: 0.6rem;
+}
+
+.admin .form-pesquisa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 180px) auto;
+    margin-top: 1rem;
+}
+
+.lista-perfil .lista-contas li,
+.lista-perfil .lista-eventos li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+}
+
+.lista-contas li > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.lista-contas .muted {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.etiquetas {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.6rem;
+}
+
+.etiqueta {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--borda);
+    border-radius: 5px;
+    background: var(--fundo-secundario);
+    color: var(--texto);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.etiqueta-ativa {
+    border-color: #BCE7CE;
+    background: #EFFAF3;
+    color: #11623A;
+}
+
+.etiqueta-bloqueada {
+    border-color: #F5CFCD;
+    background: #FFF4F3;
+    color: #922923;
+}
+
+.dados-conta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.9rem;
+    margin-top: 0.9rem;
+}
+
+.dados-conta dt {
+    color: var(--texto-secundario);
+    font-size: 0.8rem;
+}
+
+.dados-conta dd {
+    margin: 0.15rem 0 0;
+    font-weight: 600;
+}
+
+.lista-eventos .muted {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.lista-perfil .formulario {
+    margin-top: 1rem;
+}
+
+.lista-perfil .formulario textarea {
+    min-height: 6rem;
+}
+
 /* Tablets e celulares */
 @media (max-width: 850px) {
     .lista-cards {
@@ -829,7 +926,8 @@ a.tema[aria-current="true"] {
         max-width: none;
     }
 
-    .form-pesquisa {
+    .form-pesquisa,
+    .admin .form-pesquisa {
         grid-template-columns: minmax(0, 1fr);
     }
 
