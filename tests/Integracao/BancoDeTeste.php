@@ -26,6 +26,8 @@ abstract class BancoDeTeste extends TestCase
 {
     protected static ?PDO $pdo = null;
     protected int $usuarioId;
+    /** @var int[] contas extras criadas pelo teste, apagadas no tearDown */
+    protected array $outrosUsuarios = [];
 
     protected function setUp(): void
     {
@@ -53,11 +55,46 @@ abstract class BancoDeTeste extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->usuarioId)) {
-            self::$pdo->prepare('DELETE FROM codigos_telefone WHERE usuario_id = ?')->execute([$this->usuarioId]);
-            self::$pdo->prepare('DELETE FROM postagens WHERE autor_id = ?')->execute([$this->usuarioId]);
-            self::$pdo->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$this->usuarioId]);
+        if (!isset($this->usuarioId)) {
+            return;
         }
+
+        foreach ([$this->usuarioId, ...$this->outrosUsuarios] as $id) {
+            self::$pdo->prepare('DELETE FROM codigos_telefone WHERE usuario_id = ?')->execute([$id]);
+            self::$pdo->prepare('DELETE FROM postagens WHERE autor_id = ?')->execute([$id]);
+            self::$pdo->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$id]);
+        }
+        $this->outrosUsuarios = [];
+    }
+
+    protected function criarUsuario(): int
+    {
+        $stmt = self::$pdo->prepare("INSERT INTO usuarios (nome, apelido, email, senha_hash)
+            VALUES ('Outro', 'outro', ?, 'h') RETURNING id");
+        $stmt->execute(['outro-' . bin2hex(random_bytes(6)) . '@example.test']);
+        return $this->outrosUsuarios[] = (int) $stmt->fetchColumn();
+    }
+
+    protected function temaId(): int
+    {
+        return (int) self::$pdo->query('SELECT min(id) FROM temas')->fetchColumn();
+    }
+
+    /** Cria uma postagem já publicada (ou um rascunho) direto no banco. */
+    protected function criarPostagem(?int $autorId = null, string $status = 'publicada'): int
+    {
+        $stmt = self::$pdo->prepare("INSERT INTO postagens (autor_id, titulo, conteudo, tema_id, status, publicada_em)
+            VALUES (?, 'Título original', 'Conteúdo original', ?, ?, CASE WHEN ? = 'publicada' THEN now() END)
+            RETURNING id");
+        $stmt->execute([$autorId ?? $this->usuarioId, $this->temaId(), $status, $status]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    protected function postagem(int $id): array
+    {
+        $stmt = self::$pdo->prepare('SELECT titulo, conteudo, status, versao, excluida_em FROM postagens WHERE id = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetch();
     }
 
     protected function usuario(): array

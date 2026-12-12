@@ -49,6 +49,9 @@ require 'includes/header.php';
     <?php if (isset($_GET['telefone'])): ?>
         <p class="sucesso" role="status">Telefone confirmado.</p>
     <?php endif; ?>
+    <?php if (isset($_GET['excluida'])): ?>
+        <p class="sucesso" role="status">Postagem excluída.</p>
+    <?php endif; ?>
 
     <section class="lista-perfil" aria-labelledby="titulo-telefone">
         <div class="topo-pagina">
@@ -99,7 +102,11 @@ require 'includes/header.php';
                 <?php foreach ($publicacoes as $publicacao): ?>
                     <li>
                         <a href="post.php?id=<?= (int) $publicacao['id'] ?>"><?= escapar($publicacao['titulo']) ?></a>
-                        <span class="metadados"><?= dataPublicacao($publicacao['publicada_em']) ?></span>
+                        <span class="acoes-lista">
+                            <span class="metadados"><?= dataPublicacao($publicacao['publicada_em']) ?></span>
+                            <a href="editar.php?id=<?= (int) $publicacao['id'] ?>" aria-label="Editar <?= escapar($publicacao['titulo']) ?>">Editar</a>
+                            <a class="link-perigo" href="excluir.php?id=<?= (int) $publicacao['id'] ?>" aria-label="Excluir <?= escapar($publicacao['titulo']) ?>">Excluir</a>
+                        </span>
                     </li>
                 <?php endforeach; ?>
             </ul>

@@ -600,6 +600,47 @@ ul.erro {
     overflow-wrap: anywhere;
 }
 
+/* Edição e exclusão pelo autor (RF05 e RF06) */
+.acoes-autor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.2rem;
+}
+
+.btn-perigo {
+    border-color: #B42318;
+    background: #B42318;
+}
+
+.btn-perigo:hover {
+    border-color: #912018;
+    background: #912018;
+}
+
+.btn-perigo-contorno,
+.link-perigo {
+    color: #B42318;
+}
+
+.btn-perigo-contorno:hover {
+    border-color: #B42318;
+    color: #912018;
+}
+
+.acoes-lista {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.9rem;
+    font-size: 0.875rem;
+}
+
+.confirmacao > form {
+    margin-top: 1.4rem;
+    gap: 0.65rem;
+}
+
 /* Tablets e celulares */
 @media (max-width: 850px) {
     .lista-cards {

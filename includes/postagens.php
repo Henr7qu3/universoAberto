@@ -11,7 +11,7 @@ function idPositivo($valor): ?int
 
 function consultarPublicacoes(PDO $pdo, ?int $id = null): array
 {
-    $sql = "SELECT p.id, p.titulo, p.conteudo, p.publicada_em, t.nome AS tema, u.apelido AS autor
+    $sql = "SELECT p.id, p.autor_id, p.titulo, p.conteudo, p.publicada_em, t.nome AS tema, u.apelido AS autor
             FROM postagens p JOIN usuarios u ON u.id = p.autor_id
             JOIN temas t ON t.id = p.tema_id
             WHERE p.status = 'publicada'";
@@ -31,6 +31,40 @@ function consultarRascunho(PDO $pdo, int $autorId, int $id): ?array
                           FROM postagens WHERE id = ? AND autor_id = ? AND status = 'rascunho'");
     $stmt->execute([$id, $autorId]);
     return $stmt->fetch() ?: null;
+}
+
+function consultarPublicacaoDoAutor(PDO $pdo, int $autorId, int $id): ?array
+{
+    $stmt = $pdo->prepare("SELECT id, titulo, tema_id, conteudo, versao
+                          FROM postagens WHERE id = ? AND autor_id = ? AND status = 'publicada'");
+    $stmt->execute([$id, $autorId]);
+    return $stmt->fetch() ?: null;
+}
+
+/**
+ * RF05: substitui a versão pública em uma única instrução, então ela muda por inteiro ou não muda.
+ * A versão esperada impede que uma edição antiga sobrescreva outra mais recente.
+ */
+function editarPublicacao(PDO $pdo, int $autorId, array $dados): ?array
+{
+    $stmt = $pdo->prepare("UPDATE postagens
+        SET titulo = ?, conteudo = ?, tema_id = ?, atualizada_em = now(), versao = versao + 1
+        WHERE id = ? AND autor_id = ? AND status = 'publicada' AND versao = ?
+        RETURNING id, versao");
+    $stmt->execute([
+        $dados['titulo'], $dados['conteudo'], $dados['tema_id'], $dados['id'], $autorId, $dados['versao'],
+    ]);
+    return $stmt->fetch() ?: null;
+}
+
+/** RF06: só o autor exclui a própria publicação; a remoção administrativa fica para o RF18. */
+function excluirPublicacao(PDO $pdo, int $autorId, int $id): bool
+{
+    $stmt = $pdo->prepare("UPDATE postagens
+        SET status = 'excluida', excluida_em = now(), atualizada_em = now()
+        WHERE id = ? AND autor_id = ? AND status = 'publicada'");
+    $stmt->execute([$id, $autorId]);
+    return $stmt->rowCount() === 1;
 }
 
 function validarPostagem(array $dados, array $temas, bool $publicar): array

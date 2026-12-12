@@ -2,7 +2,7 @@
 
 Blog de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
 
-O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema.
+O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema. O ciclo 2 está em andamento: o autor já pode editar e excluir as próprias publicações (RF05 e RF06).
 
 A confirmação do telefone (RF12) segue as regras do documento de software: o código tem 6 dígitos, vale por 10 minutos e aceita até 5 tentativas. Um reenvio invalida o código anterior e a troca de número desfaz a confirmação. A entrega do código passa pela interface `EnviadorMensagem`. Como o projeto não usa um provedor de SMS, o adaptador `EnviadorSimulado` exibe o código na própria tela, em um quadro identificado como **Simulação de SMS**. Para usar um provedor real, basta implementar a mesma interface e trocar o retorno de `enviadorMensagens()` em `includes/mensagens.php`.
 
@@ -12,12 +12,13 @@ Você precisa de PHP CLI 8.2 ou superior com as extensões `pdo_pgsql` e `mbstri
 
 Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` da instalação ao terminal. Por exemplo, para a instalação padrão do PostgreSQL 19 no Windows, execute `$env:Path += ';C:\Program Files\PostgreSQL\19\bin'`.
 
-1. Crie o banco local e aplique os scripts do esquema, em ordem. Se o banco `universo_aberto` já existir, pule o `createdb`. Os scripts podem ser reaplicados sem perder dados; um banco criado antes da verificação de telefone só precisa do `003`.
+1. Crie o banco local e aplique os scripts do esquema, em ordem. Se o banco `universo_aberto` já existir, pule o `createdb`. Os scripts podem ser reaplicados sem perder dados; um banco já existente só precisa dos scripts que ainda não recebeu.
 
    ```powershell
    createdb -h localhost -U postgres universo_aberto
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/001_ciclo_1.sql
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
+   psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/004_edicao_exclusao.sql
    ```
 
 2. Se quiser começar com quatro artigos fictícios, carregue os dados de demonstração.
@@ -43,6 +44,13 @@ Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` 
 4. Digite um título ou parte do texto. Aguarde **Rascunho salvo.** e reabra o rascunho em **Meu perfil**, onde também aparece a situação do telefone.
 5. Preencha título e conteúdo, selecione um tema e publique. Em uma janela anônima, abra a página inicial e confira a postagem com o apelido do autor, o tema e a data.
 
+## Demonstração do ciclo 2
+
+1. Abra uma publicação sua. Os botões **Editar** e **Excluir** aparecem só para o autor; também estão na lista **Minhas publicações** do perfil.
+2. Em **Editar**, altere o texto e selecione **Cancelar**: a postagem continua igual. Edite de novo e selecione **Salvar alterações** para substituir a versão pública. Um título vazio é recusado e a versão anterior continua no ar.
+3. Em **Excluir**, selecione **Cancelar** e confira que nada mudou. Exclua de novo e confirme: a postagem some da página inicial e o endereço dela passa a mostrar *Postagem não encontrada*.
+4. Entre com outra conta e tente abrir `editar.php?id=` ou `excluir.php?id=` com o número de uma postagem que não é sua. O acesso é negado.
+
 ## Testes automatizados
 
 Os testes usam PHPUnit, instalado pelo [Composer](https://getcomposer.org).
@@ -52,12 +60,13 @@ composer install
 vendor/bin/phpunit --testsuite unidade
 ```
 
-Os testes de integração precisam de um banco separado, com os scripts `001` e `003` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
+Os testes de integração precisam de um banco separado, com os scripts `001`, `003` e `004` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
 
 ```powershell
 createdb -h localhost -U postgres universo_aberto_teste
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/001_ciclo_1.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
+psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/004_edicao_exclusao.sql
 $env:PGDATABASE_TESTE = 'universo_aberto_teste'
 vendor/bin/phpunit
 ```
@@ -65,10 +74,11 @@ vendor/bin/phpunit
 - `tests/Unidade` cobre a validação de postagens, de telefone e de identificadores, o formato do código e o escape de HTML.
 - `tests/Integracao/AutenticacaoTest.php` cobre o T01: login, bloqueio por 10 minutos após 5 senhas erradas, conta bloqueada e e-mail duplicado.
 - `tests/Integracao/VerificacaoTelefoneTest.php` cobre o T02: código certo, errado e expirado, sexta tentativa, reenvio, troca de número e armazenamento do código apenas como hash.
+- `tests/Integracao/EdicaoExclusaoTest.php` cobre o T03: listagem só com publicações, edição pelo autor, bloqueio de terceiros, edição desatualizada, falha de gravação que preserva a versão pública e exclusão.
 
 ## Organização do projeto
 
-- As páginas PHP na raiz atendem as rotas de início, leitura, cadastro, login, perfil, telefone e editor.
+- As páginas PHP na raiz atendem as rotas de início, leitura, cadastro, login, perfil, telefone, editor de rascunhos, edição (`editar.php`) e exclusão (`excluir.php`) de publicações.
 - `includes/` reúne cabeçalho, rodapé, card de postagem, conexão com o PostgreSQL e as regras de autenticação, publicação e verificação de telefone. `includes/mensagens.php` contém o adaptador de envio do código.
 - `database/` guarda os scripts SQL versionados do esquema e os dados de demonstração.
 - `css/style.css` concentra os estilos. As classes `.navbar`, `.logo`, `.menu`, `.container`, `.linha` e `.rodape` seguem a organização da referência de frontend.
