@@ -8,13 +8,79 @@ A confirmação do telefone (RF12) segue as regras do documento de software: o c
 
 ## Como executar
 
-Você precisa de PHP CLI 8.2 ou superior com as extensões `pdo_pgsql` e `mbstring` e de um servidor PostgreSQL com os comandos `psql` e `createdb` disponíveis no terminal. Execute os comandos dentro da pasta do projeto, com o PostgreSQL iniciado.
+O projeto precisa de:
 
-Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` da instalação ao terminal. Por exemplo, para a instalação padrão do PostgreSQL 19 no Windows, execute `$env:Path += ';C:\Program Files\PostgreSQL\19\bin'`.
+- **PHP 8.2 ou superior** (linha de comando), com as extensões `pdo_pgsql` e `mbstring`, e `dom` para os testes;
+- **PostgreSQL**, com os comandos `psql` e `createdb` no terminal;
+- **Composer**, apenas para instalar o PHPUnit e rodar os testes.
+
+Não é preciso Apache nem outro servidor web: o PHP já traz um servidor de desenvolvimento.
+
+### 1. Instalar as ferramentas
+
+#### Linux (Ubuntu, Debian, Linux Mint e derivados)
+
+```bash
+sudo apt update
+sudo apt install php-cli php-pgsql php-mbstring php-xml postgresql composer
+php -v
+```
+
+O `php -v` precisa mostrar 8.2 ou superior. Ubuntu 24.04, Linux Mint 22 e Debian 12 já instalam uma versão compatível. No Ubuntu 22.04 e no Linux Mint 21, que trazem o PHP 8.1, instale o PHP 8.3 por este repositório:
+
+```bash
+sudo add-apt-repository ppa:ondrej/php
+sudo apt update
+sudo apt install php8.3-cli php8.3-pgsql php8.3-mbstring php8.3-xml
+```
+
+Inicie o PostgreSQL com o sistema e defina uma senha para o usuário `postgres`, que vem sem senha no Linux. O comando pede a nova senha duas vezes:
+
+```bash
+sudo systemctl enable --now postgresql
+sudo -u postgres psql -c '\password postgres'
+```
+
+Para não precisar digitar a senha a cada terminal novo, guarde-a no arquivo `~/.pgpass`, que o `psql`, o site e os testes leem sozinhos. O comando pede a senha sem mostrá-la:
+
+```bash
+read -s -p 'Senha do PostgreSQL: ' S; echo; printf 'localhost:5432:*:postgres:%s\n' "$S" > ~/.pgpass; chmod 600 ~/.pgpass; unset S
+```
+
+Em outras distribuições, instale os pacotes equivalentes pelo gerenciador do sistema.
+
+#### Windows 10 ou 11
+
+1. **PowerShell 7.** Os comandos abaixo usam o PowerShell 7. Instale-o com `winget install --id Microsoft.PowerShell -e` e abra o **PowerShell 7**, não o Windows PowerShell.
+2. **Visual C++ Redistributable.** O PHP para Windows depende dele. Baixe e instale a versão x64 em <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
+3. **PHP.** Em <https://windows.php.net/download/>, baixe o arquivo zip do PHP 8.4, versão **x64 Non Thread Safe**, e extraia o conteúdo em `C:\php`. Depois, crie o `php.ini` com as extensões necessárias e coloque o PHP no `PATH`:
+
+   ```powershell
+   Copy-Item C:\php\php.ini-development C:\php\php.ini
+   (Get-Content C:\php\php.ini) `
+       -replace '^;(extension_dir = "ext")', '$1' `
+       -replace '^;(extension=(pdo_pgsql|mbstring|openssl|curl|zip))\s*$', '$1' |
+       Set-Content C:\php\php.ini
+   [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\php', 'User')
+   ```
+
+   Feche e abra o terminal. `php -v` deve mostrar a versão, e `php -m` deve listar `pdo_pgsql` e `mbstring`.
+4. **PostgreSQL.** Baixe o instalador em <https://www.postgresql.org/download/windows/> e instale com as opções padrão. Durante a instalação, defina a senha do usuário `postgres` (você vai usá-la para iniciar o site) e mantenha a porta `5432`. O Stack Builder, oferecido no final, pode ser ignorado. Depois, coloque os comandos do PostgreSQL no `PATH`, trocando `17` pela versão instalada:
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\Program Files\PostgreSQL\17\bin', 'User')
+   ```
+
+   Feche e abra o terminal e confira com `psql --version`.
+5. **Composer.** Baixe e execute o `Composer-Setup.exe` em <https://getcomposer.org/download/>. Quando ele pedir o PHP, indique `C:\php\php.exe`.
+
+### 2. Criar o banco
+
+Os comandos são os mesmos no Linux e no Windows. Execute-os dentro da pasta do projeto; o `psql` pede a senha do PostgreSQL quando ela não estiver guardada.
 
 1. Crie o banco local e aplique os scripts do esquema, em ordem. Se o banco `universo_aberto` já existir, pule o `createdb`. Os scripts podem ser reaplicados sem perder dados; um banco já existente só precisa dos scripts que ainda não recebeu.
 
-   ```powershell
+   ```bash
    createdb -h localhost -U postgres universo_aberto
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/001_ciclo_1.sql
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
@@ -27,18 +93,30 @@ Se os comandos do PostgreSQL estiverem fora do `PATH`, acrescente a pasta `bin` 
 
 2. Se quiser começar com quatro artigos fictícios, carregue os dados de demonstração.
 
-   ```powershell
+   ```bash
    psql -h localhost -U postgres -d universo_aberto -v ON_ERROR_STOP=1 -f database/002_demonstracao.sql
    ```
 
-3. No PowerShell 7, informe a senha do seu usuário PostgreSQL e inicie o servidor de desenvolvimento.
+### 3. Iniciar o site
 
-   ```powershell
-   $env:PGPASSWORD = Read-Host -MaskInput 'Senha do PostgreSQL'
-   php -S 127.0.0.1:8000
-   ```
+No **Linux**, com a senha guardada no `~/.pgpass`:
 
-   Abra [Universo Aberto no navegador](http://127.0.0.1:8000). Se a sua configuração usa outro endereço, porta, banco ou usuário, ajuste `PGHOST`, `PGPORT`, `PGDATABASE` e `PGUSER` e adapte os comandos acima. Os valores padrão são `localhost`, `5432`, `universo_aberto` e `postgres`.
+```bash
+php -S 127.0.0.1:8000
+```
+
+Sem o `~/.pgpass`, informe a senha antes, no mesmo terminal: `read -s -p 'Senha do PostgreSQL: ' PGPASSWORD; echo; export PGPASSWORD`. Cole a linha como está e digite a senha quando ela for pedida.
+
+No **Windows**, no PowerShell 7:
+
+```powershell
+$env:PGPASSWORD = Read-Host -MaskInput 'Senha do PostgreSQL'
+php -S 127.0.0.1:8000
+```
+
+Abra [Universo Aberto no navegador](http://127.0.0.1:8000) e, para parar o servidor, use `Ctrl+C`. Se a sua configuração usa outro endereço, porta, banco ou usuário, ajuste `PGHOST`, `PGPORT`, `PGDATABASE` e `PGUSER` e adapte os comandos acima. Os valores padrão são `localhost`, `5432`, `universo_aberto` e `postgres`.
+
+Se a página mostrar *Serviço temporariamente indisponível*, o PHP não conseguiu se conectar ao banco: confira se o PostgreSQL está iniciado e se a senha foi informada no mesmo terminal do `php -S`.
 
 ## Demonstração do ciclo 1
 
@@ -82,14 +160,14 @@ O comando só funciona pelo terminal; aberto pelo navegador, responde *não enco
 
 Os testes usam PHPUnit, instalado pelo [Composer](https://getcomposer.org).
 
-```powershell
+```bash
 composer install
 vendor/bin/phpunit --testsuite unidade
 ```
 
-Os testes de integração precisam de um banco separado, com os scripts `001` e `003` a `008` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados.
+Os testes de integração precisam de um banco separado, com os scripts `001` e `003` a `008` aplicados. Indique esse banco em `PGDATABASE_TESTE`. Sem essa variável, eles aparecem como ignorados. Os testes não precisam do site rodando, só do PostgreSQL.
 
-```powershell
+```bash
 createdb -h localhost -U postgres universo_aberto_teste
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/001_ciclo_1.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/003_verificacao_telefone.sql
@@ -98,8 +176,21 @@ psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f dat
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/006_pesquisa.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/007_administracao.sql
 psql -h localhost -U postgres -d universo_aberto_teste -v ON_ERROR_STOP=1 -f database/008_moderacao.sql
+```
+
+Depois, defina a variável e rode os testes. No **Linux**:
+
+```bash
+export PGDATABASE_TESTE=universo_aberto_teste
+vendor/bin/phpunit --testdox
+```
+
+No **Windows**, no PowerShell 7, informe também a senha:
+
+```powershell
+$env:PGPASSWORD = Read-Host -MaskInput 'Senha do PostgreSQL'
 $env:PGDATABASE_TESTE = 'universo_aberto_teste'
-vendor/bin/phpunit
+vendor/bin/phpunit --testdox
 ```
 
 - `tests/Unidade` cobre a validação de postagens, de telefone e de identificadores, o formato do código e o escape de HTML.
