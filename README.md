@@ -1,6 +1,6 @@
 # Universo Aberto
 
-Blog de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software I da UNIFEI.
+Blog de Henrique Santos Alves para a disciplina ECOT11A, Laboratório de Engenharia de Software da UNIFEI.
 
 O ciclo 1 permite ler publicações sem conta e, com uma conta ativa, confirmar um telefone por código, criar rascunhos privados e publicar com um tema. O ciclo 2 está concluído: o autor já pode editar e excluir as próprias publicações (RF05 e RF06), quem tem conta pode comentar e gerenciar os próprios comentários (RF07 e RF21), qualquer visitante pode pesquisar publicações e filtrá-las por tema (RF10 e RF11), e o administrador consulta, bloqueia e desbloqueia contas e remove postagens e comentários de qualquer autor, com cada ação registrada (RF17, RF18 e RF20).
 
